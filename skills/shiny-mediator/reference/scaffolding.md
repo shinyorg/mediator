@@ -175,6 +175,8 @@ builder.Services.AddShinyMediator(x => x
 await builder.Build().RunAsync();
 ```
 
+No `<script>` tag is needed in `wwwroot/index.html` - `Shiny.Mediator.Blazor` loads its JavaScript through a Blazor JS initializer.
+
 ## Feature-Based Organization
 
 For larger projects, organize by feature:

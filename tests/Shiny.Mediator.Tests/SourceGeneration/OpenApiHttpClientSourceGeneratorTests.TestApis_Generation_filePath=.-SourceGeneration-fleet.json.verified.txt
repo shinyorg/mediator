@@ -388,6 +388,8 @@ public partial class SignUpHttpRequestHandler(global::Shiny.Mediator.Http.HttpHa
     : global::Shiny.Mediator.Http.BaseHttpRequestHandler(services),
       global::Shiny.Mediator.IRequestHandler<global::TestApi.SignUpHttpRequest, global::TestApi.ValidateResult>
 {
+    readonly global::Shiny.ISerializer __bodySerializer = services.Serializer;
+
     public global::System.Threading.Tasks.Task<global::TestApi.ValidateResult> Handle(
         global::TestApi.SignUpHttpRequest request,
         global::Shiny.Mediator.IMediatorContext context,
@@ -399,7 +401,7 @@ public partial class SignUpHttpRequestHandler(global::Shiny.Mediator.Http.HttpHa
 
         if (request.Body != null)
         {
-            var json = services.Serializer.Serialize(request.Body);
+            var json = this.__bodySerializer.Serialize(request.Body);
             httpRequest.Content = new global::System.Net.Http.StringContent(json, global::System.Text.Encoding.UTF8, "application/json");
         }
 
@@ -450,6 +452,8 @@ public partial class PushRegistrationHttpRequestHandler(global::Shiny.Mediator.H
     : global::Shiny.Mediator.Http.BaseHttpRequestHandler(services),
       global::Shiny.Mediator.IRequestHandler<global::TestApi.PushRegistrationHttpRequest, global::System.Net.Http.HttpResponseMessage>
 {
+    readonly global::Shiny.ISerializer __bodySerializer = services.Serializer;
+
     public global::System.Threading.Tasks.Task<global::System.Net.Http.HttpResponseMessage> Handle(
         global::TestApi.PushRegistrationHttpRequest request,
         global::Shiny.Mediator.IMediatorContext context,
@@ -461,7 +465,7 @@ public partial class PushRegistrationHttpRequestHandler(global::Shiny.Mediator.H
 
         if (request.Body != null)
         {
-            var json = services.Serializer.Serialize(request.Body);
+            var json = this.__bodySerializer.Serialize(request.Body);
             httpRequest.Content = new global::System.Net.Http.StringContent(json, global::System.Text.Encoding.UTF8, "application/json");
         }
 
@@ -512,6 +516,8 @@ public partial class SignInBackdoorHttpRequestHandler(global::Shiny.Mediator.Htt
     : global::Shiny.Mediator.Http.BaseHttpRequestHandler(services),
       global::Shiny.Mediator.IRequestHandler<global::TestApi.SignInBackdoorHttpRequest, string>
 {
+    readonly global::Shiny.ISerializer __bodySerializer = services.Serializer;
+
     public global::System.Threading.Tasks.Task<string> Handle(
         global::TestApi.SignInBackdoorHttpRequest request,
         global::Shiny.Mediator.IMediatorContext context,
@@ -523,7 +529,7 @@ public partial class SignInBackdoorHttpRequestHandler(global::Shiny.Mediator.Htt
 
         if (request.Body != null)
         {
-            var json = services.Serializer.Serialize(request.Body);
+            var json = this.__bodySerializer.Serialize(request.Body);
             httpRequest.Content = new global::System.Net.Http.StringContent(json, global::System.Text.Encoding.UTF8, "application/json");
         }
 
@@ -574,6 +580,8 @@ public partial class RefreshAuthenticationHttpRequestHandler(global::Shiny.Media
     : global::Shiny.Mediator.Http.BaseHttpRequestHandler(services),
       global::Shiny.Mediator.IRequestHandler<global::TestApi.RefreshAuthenticationHttpRequest, global::TestApi.AuthResult>
 {
+    readonly global::Shiny.ISerializer __bodySerializer = services.Serializer;
+
     public global::System.Threading.Tasks.Task<global::TestApi.AuthResult> Handle(
         global::TestApi.RefreshAuthenticationHttpRequest request,
         global::Shiny.Mediator.IMediatorContext context,
@@ -585,7 +593,7 @@ public partial class RefreshAuthenticationHttpRequestHandler(global::Shiny.Media
 
         if (request.Body != null)
         {
-            var json = services.Serializer.Serialize(request.Body);
+            var json = this.__bodySerializer.Serialize(request.Body);
             httpRequest.Content = new global::System.Net.Http.StringContent(json, global::System.Text.Encoding.UTF8, "application/json");
         }
 
@@ -636,6 +644,8 @@ public partial class SignInHttpRequestHandler(global::Shiny.Mediator.Http.HttpHa
     : global::Shiny.Mediator.Http.BaseHttpRequestHandler(services),
       global::Shiny.Mediator.IRequestHandler<global::TestApi.SignInHttpRequest, global::TestApi.AuthResult>
 {
+    readonly global::Shiny.ISerializer __bodySerializer = services.Serializer;
+
     public global::System.Threading.Tasks.Task<global::TestApi.AuthResult> Handle(
         global::TestApi.SignInHttpRequest request,
         global::Shiny.Mediator.IMediatorContext context,
@@ -647,7 +657,7 @@ public partial class SignInHttpRequestHandler(global::Shiny.Mediator.Http.HttpHa
 
         if (request.Body != null)
         {
-            var json = services.Serializer.Serialize(request.Body);
+            var json = this.__bodySerializer.Serialize(request.Body);
             httpRequest.Content = new global::System.Net.Http.StringContent(json, global::System.Text.Encoding.UTF8, "application/json");
         }
 
@@ -698,6 +708,8 @@ public partial class SignOutHttpRequestHandler(global::Shiny.Mediator.Http.HttpH
     : global::Shiny.Mediator.Http.BaseHttpRequestHandler(services),
       global::Shiny.Mediator.IRequestHandler<global::TestApi.SignOutHttpRequest, global::System.Net.Http.HttpResponseMessage>
 {
+    readonly global::Shiny.ISerializer __bodySerializer = services.Serializer;
+
     public global::System.Threading.Tasks.Task<global::System.Net.Http.HttpResponseMessage> Handle(
         global::TestApi.SignOutHttpRequest request,
         global::Shiny.Mediator.IMediatorContext context,
@@ -709,7 +721,7 @@ public partial class SignOutHttpRequestHandler(global::Shiny.Mediator.Http.HttpH
 
         if (request.Body != null)
         {
-            var json = services.Serializer.Serialize(request.Body);
+            var json = this.__bodySerializer.Serialize(request.Body);
             httpRequest.Content = new global::System.Net.Http.StringContent(json, global::System.Text.Encoding.UTF8, "application/json");
         }
 

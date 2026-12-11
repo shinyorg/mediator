@@ -35,10 +35,11 @@ window.MediatorServices = {
         localStorage.removeItem(key);
     },
     
-    removeByPrefix: function(key) {
+    removeByPrefix: function(prefix) {
+        // the loop variable used to shadow the parameter, so every key matched and all of localStorage went
         Object.keys(localStorage).forEach(key => {
-            if (key.startsWith(key)) 
-                delete localStorage[key];
+            if (key.startsWith(prefix))
+                localStorage.removeItem(key);
         })
     },
     

@@ -304,10 +304,12 @@ public partial class MyHandler : IRequestHandler<MyRequest, MyResult>
 
 ### HTTP Contract Attributes (Client-Side)
 - `[Get("/route")]`, `[Post("/route")]`, `[Put("/route")]`, `[Delete("/route")]`, `[Patch("/route")]` - HTTP method and route
+- Contracts may be a `class`, `record` or `record class` (not structs). On positional records use `[property: Body]`, `[property: Query("q")]`, `[property: Header("X")]`
 - `[Query("paramName")]` - Query string parameter (property name used if no explicit name)
 - `[Header("headerName")]` - HTTP header
 - `[Body]` - Request body (only one per contract, serialized as JSON)
 - Route parameters: Properties matching `{ParamName}` in the route are interpolated automatically
+- Values are formatted by `HttpParameterFormatter` (invariant culture, ISO 8601 dates, URL-encoded route/query, collections repeat the query parameter, `JsonNumberEnumConverter` enums sent as numbers) - don't pre-encode them
 
 **Route parameter resolution:** Properties whose names match `{placeholders}` in the route string are used as path parameters. Remaining properties need `[Query]`, `[Header]`, or `[Body]` attributes.
 
@@ -387,6 +389,7 @@ Generate strongly-typed mediator contracts and handlers from OpenAPI specs via `
 | `UseInternalClasses` | Generate `internal` classes instead of `public` | `false` |
 | `GenerateModelsOnly` | Only generate model classes, skip handlers | `false` |
 | `GenerateJsonConverters` | Generate `JsonConverter` for string enums | `false` |
+| `UseEnumNames` | Name numeric enum members from `x-enumNames` / `x-enum-varnames`, `[Flags]` from `x-enumFlags` | `false` |
 
 ### What Gets Generated
 - **Models** from `components/schemas` with `[JsonPropertyName]` attributes

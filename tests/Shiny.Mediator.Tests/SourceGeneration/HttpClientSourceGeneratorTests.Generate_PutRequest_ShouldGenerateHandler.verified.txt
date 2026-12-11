@@ -22,6 +22,8 @@ public partial class UpdateSettingsRequestHandler(global::Shiny.Mediator.Http.Ht
     : global::Shiny.Mediator.Http.BaseHttpRequestHandler(services),
       global::Shiny.Mediator.IRequestHandler<global::TestNamespace.UpdateSettingsRequest, global::TestNamespace.SettingsResult>
 {
+    readonly global::Shiny.ISerializer __bodySerializer = services.Serializer;
+
     public global::System.Threading.Tasks.Task<global::TestNamespace.SettingsResult> Handle(
         global::TestNamespace.UpdateSettingsRequest request,
         global::Shiny.Mediator.IMediatorContext context,
@@ -33,7 +35,7 @@ public partial class UpdateSettingsRequestHandler(global::Shiny.Mediator.Http.Ht
 
         if (request.Body != null)
         {
-            var json = services.Serializer.Serialize(request.Body);
+            var json = this.__bodySerializer.Serialize(request.Body);
             httpRequest.Content = new global::System.Net.Http.StringContent(json, global::System.Text.Encoding.UTF8, "application/json");
         }
 

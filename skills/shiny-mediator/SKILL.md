@@ -55,6 +55,14 @@ triggers:
   - IL2026
   - IL3050
   - SHINYMED010
+  - SHINYMED_HTTP004
+  - SHINYMED_HTTP005
+  - UseEnumNames
+  - x-enumNames
+  - HttpParameterFormatter
+  - ShinyMediatorHttpRegistrationMethodName
+  - ShinyMediatorHttpRegistrationNamespace
+  - ShinyMediatorHttpRegistrationUseInternalClass
   - PublishAot
   - value type contract
   - ShinyJsonInclude
@@ -176,6 +184,8 @@ builder.Services.AddShinyMediator(x => x
     .PreventEventExceptions()
 );
 ```
+
+Blazor WebAssembly needs no `<script>` tag: `Shiny.Mediator.Blazor` loads its `Mediator.js` (storage, connectivity) through a Blazor JS initializer. Apps that still include `<script src="_content/Shiny.Mediator.Blazor/Mediator.js"></script>` keep working; if a host does not run JS initializers, the first storage/connectivity call throws an `InvalidOperationException` naming that tag.
 
 **Uno Platform** (`App.xaml.cs`, Uno.Extensions hosting - the `IApplicationBuilder` overload tracks `builder.Window`):
 ```csharp
@@ -507,7 +517,19 @@ public class CreateOrderRequest : IRequest<OrderDto>
 }
 ```
 
-The source generator creates handler classes inheriting `BaseHttpRequestHandler` that build routes, add query/header parameters, serialize bodies, and call `IHttpClientFactory`.
+Contracts can be a `class`, a `record` or a `record class` (the attributes target classes, so structs and `record struct` are rejected by the compiler). For positional records, put the parameter attributes on the generated property with the `property:` target:
+```csharp
+[Post("/api/orders/{CustomerId}")]
+public record CreateOrder(
+    int CustomerId,                              // route parameter
+    [property: Body] CreateOrderBody Body,       // JSON request body
+    [property: Header("X-Api-Key")] string Key   // HTTP header
+) : IRequest<OrderDto>;
+```
+
+The source generator creates handler classes inheriting `BaseHttpRequestHandler` that build routes, add query/header parameters, serialize bodies, and call `IHttpClientFactory`. Contracts it cannot generate a handler for are reported as build errors instead of being skipped: `SHINYMED_HTTP001` (no `IRequest<T>` / `IStreamRequest<T>`), `SHINYMED_HTTP002` (more than one `[Body]`), `SHINYMED_HTTP003` (route parameter without a matching property), `SHINYMED_HTTP004` (missing route), `SHINYMED_HTTP005` (generic contract).
+
+Route, query and header values go through `HttpParameterFormatter`: culture-invariant (ISO 8601 dates, `DateOnly` as `yyyy-MM-dd`, `1234.5` decimals, `true`/`false`), route and query values URL-encoded, `null` query/header values skipped, collections repeated as `?tag=a&tag=b` (comma-separated in headers). Enums go by member name, or by number when the enum has `[JsonConverter(typeof(JsonNumberEnumConverter<T>))]`. **Never pre-format or `Uri.EscapeDataString` contract values** - they would be encoded twice. Properties not in the route and without `[Query]`/`[Header]`/`[Body]` are ignored.
 
 **Registration:**
 ```csharp
@@ -516,6 +538,8 @@ builder.Services.AddShinyMediator(x => x
     .AddStrongTypedHttpClient()   // Registers generated HTTP handlers
 );
 ```
+
+MSBuild properties: `ShinyMediatorHttpRegistrationMethodName` (default `AddStrongTypedHttpClient`), `ShinyMediatorHttpRegistrationClassName`, `ShinyMediatorHttpRegistrationNamespace` (default `RootNamespace`; also the handlers' namespace), `ShinyMediatorHttpRegistrationUseInternalClass` (`true` = internal registration class). Give each project with HTTP contracts its own method name.
 
 ### OpenAPI Client Generation
 
@@ -553,6 +577,9 @@ Generate contracts, models, and handlers directly from OpenAPI/Swagger specs. Ad
 | `UseInternalClasses` | Generate internal classes instead of public |
 | `GenerateModelsOnly` | Only generate models, no handlers |
 | `GenerateJsonConverters` | Generate `JsonConverter` implementations for enums |
+| `UseEnumNames` | `true` = name numeric enum members from `x-enumNames` / `x-enum-varnames` and add `[Flags]` for `x-enumFlags` (default off: `Value1`, `ValueMinus1`) |
+
+**Type mapping notes:** `format: decimal` → `decimal`, `format: byte` / `binary` → `byte[]` (base64), integer enums with values outside `int` → `enum : long`.
 
 **Discriminated (polymorphic) schemas** are always supported: a schema with a `discriminator` (either a
 `oneOf`/`anyOf` union as ASP.NET Core emits it, or `allOf: [$ref Base, {...}]` inheritance as NSwag/Swashbuckle

@@ -22,21 +22,22 @@ public class StorageService(
         logger?.LogInformation("Storing {Category}-{key}", category, key);
         var content = serializer.Serialize(value);
         var requestKey = $"{category}_{key}";
-        await jsruntime
-            .InvokeVoidAsync(
-                "MediatorServices.setStore", 
-                cancellationToken, 
-                requestKey, 
-                content
-            );
+        await MediatorJsInterop.InvokeVoidAsync(
+            jsruntime,
+            "MediatorServices.setStore",
+            cancellationToken,
+            requestKey,
+            content
+        );
     }
 
     
     /// <inheritdoc/>
     public async Task<T?> Get<T>(string category, string key, CancellationToken cancellationToken)
     {
-        var content = await jsruntime.InvokeAsync<string?>(
-            "MediatorServices.getStore", 
+        var content = await MediatorJsInterop.InvokeAsync<string?>(
+            jsruntime,
+            "MediatorServices.getStore",
             cancellationToken,
             this.GetKey(category, key)
         );
@@ -51,14 +52,14 @@ public class StorageService(
     public async Task Remove(string category, string requestKey, bool partialMatchKey = false, CancellationToken cancellationToken = default)
     {
         logger?.LogInformation("Evicting {Category}-{key}", category, requestKey);
-        await jsruntime.InvokeVoidAsync("MediatorServices.removeStore", cancellationToken, this.GetKey(category, requestKey));
+        await MediatorJsInterop.InvokeVoidAsync(jsruntime, "MediatorServices.removeStore", cancellationToken, this.GetKey(category, requestKey));
     }
 
     
     /// <inheritdoc/>
     public async Task Clear(string category, CancellationToken cancellationToken = default)
     {
-        await jsruntime.InvokeVoidAsync("MediatorServices.clearStore", cancellationToken);
+        await MediatorJsInterop.InvokeVoidAsync(jsruntime, "MediatorServices.clearStore", cancellationToken);
     }
     
     

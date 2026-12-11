@@ -276,6 +276,8 @@ public partial class AddShapeHttpRequestHandler(global::Shiny.Mediator.Http.Http
     : global::Shiny.Mediator.Http.BaseHttpRequestHandler(services),
       global::Shiny.Mediator.IRequestHandler<global::TestApi.AddShapeHttpRequest, global::TestApi.Drawing>
 {
+    readonly global::Shiny.ISerializer __bodySerializer = services.Serializer;
+
     public global::System.Threading.Tasks.Task<global::TestApi.Drawing> Handle(
         global::TestApi.AddShapeHttpRequest request,
         global::Shiny.Mediator.IMediatorContext context,
@@ -287,7 +289,7 @@ public partial class AddShapeHttpRequestHandler(global::Shiny.Mediator.Http.Http
 
         if (request.Body != null)
         {
-            var json = services.Serializer.Serialize(request.Body);
+            var json = this.__bodySerializer.Serialize(request.Body);
             httpRequest.Content = new global::System.Net.Http.StringContent(json, global::System.Text.Encoding.UTF8, "application/json");
         }
 

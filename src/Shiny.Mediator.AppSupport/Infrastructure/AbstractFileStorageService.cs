@@ -84,7 +84,9 @@ public abstract class AbstractFileStorageService(
         }
         else
         {
-            var copy = indexes.ToList();
+            // ConcurrentDictionary.ToArray takes a consistent snapshot; LINQ ToList reads Count then copies,
+            // and throws ArgumentException if another request inserts in between
+            var copy = indexes.ToArray();
             var changed = false;
 
             foreach (var (key, value) in copy)
@@ -113,7 +115,7 @@ public abstract class AbstractFileStorageService(
         var indexes = await this.GetIndexCategory(category, cancellationToken).ConfigureAwait(false);
         if (indexes.Count > 0)
         {
-            var copy = indexes.ToList();
+            var copy = indexes.ToArray();
             foreach (var (key, fn) in copy)
             {
                 using (await this.keyLocker.LockAsync(LockKey(category, key), cancellationToken).ConfigureAwait(false))

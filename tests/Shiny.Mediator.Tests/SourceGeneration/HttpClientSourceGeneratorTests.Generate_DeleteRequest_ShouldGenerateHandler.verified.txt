@@ -27,7 +27,7 @@ public partial class DeleteItemRequestHandler(global::Shiny.Mediator.Http.HttpHa
         global::Shiny.Mediator.IMediatorContext context,
         global::System.Threading.CancellationToken cancellationToken)
     {
-        var route = $"/api/items/{request.ItemId}";
+        var route = $"/api/items/{(global::Shiny.Mediator.Http.HttpParameterFormatter.FormatPath(request.ItemId))}";
 
         var httpRequest = this.CreateHttpRequest(context, global::System.Net.Http.HttpMethod.Delete, route);
 

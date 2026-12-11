@@ -62,6 +62,8 @@ public partial class CreateUserRequestHandler(global::Shiny.Mediator.Http.HttpHa
     : global::Shiny.Mediator.Http.BaseHttpRequestHandler(services),
       global::Shiny.Mediator.IRequestHandler<global::TestNamespace.CreateUserRequest, global::TestNamespace.UserResult>
 {
+    readonly global::Shiny.ISerializer __bodySerializer = services.Serializer;
+
     public global::System.Threading.Tasks.Task<global::TestNamespace.UserResult> Handle(
         global::TestNamespace.CreateUserRequest request,
         global::Shiny.Mediator.IMediatorContext context,
@@ -73,7 +75,7 @@ public partial class CreateUserRequestHandler(global::Shiny.Mediator.Http.HttpHa
 
         if (request.Body != null)
         {
-            var json = services.Serializer.Serialize(request.Body);
+            var json = this.__bodySerializer.Serialize(request.Body);
             httpRequest.Content = new global::System.Net.Http.StringContent(json, global::System.Text.Encoding.UTF8, "application/json");
         }
 
@@ -108,18 +110,20 @@ public partial class UpdateUserRequestHandler(global::Shiny.Mediator.Http.HttpHa
     : global::Shiny.Mediator.Http.BaseHttpRequestHandler(services),
       global::Shiny.Mediator.IRequestHandler<global::TestNamespace.UpdateUserRequest, global::TestNamespace.UserResult>
 {
+    readonly global::Shiny.ISerializer __bodySerializer = services.Serializer;
+
     public global::System.Threading.Tasks.Task<global::TestNamespace.UserResult> Handle(
         global::TestNamespace.UpdateUserRequest request,
         global::Shiny.Mediator.IMediatorContext context,
         global::System.Threading.CancellationToken cancellationToken)
     {
-        var route = $"/api/users/{request.UserId}";
+        var route = $"/api/users/{(global::Shiny.Mediator.Http.HttpParameterFormatter.FormatPath(request.UserId))}";
 
         var httpRequest = this.CreateHttpRequest(context, global::System.Net.Http.HttpMethod.Put, route);
 
         if (request.Body != null)
         {
-            var json = services.Serializer.Serialize(request.Body);
+            var json = this.__bodySerializer.Serialize(request.Body);
             httpRequest.Content = new global::System.Net.Http.StringContent(json, global::System.Text.Encoding.UTF8, "application/json");
         }
 
@@ -159,7 +163,7 @@ public partial class DeleteUserRequestHandler(global::Shiny.Mediator.Http.HttpHa
         global::Shiny.Mediator.IMediatorContext context,
         global::System.Threading.CancellationToken cancellationToken)
     {
-        var route = $"/api/users/{request.UserId}";
+        var route = $"/api/users/{(global::Shiny.Mediator.Http.HttpParameterFormatter.FormatPath(request.UserId))}";
 
         var httpRequest = this.CreateHttpRequest(context, global::System.Net.Http.HttpMethod.Delete, route);
 

@@ -2541,7 +2541,7 @@ public partial class GetEntityByIdHttpRequestHandler(global::Shiny.Mediator.Http
         global::Shiny.Mediator.IMediatorContext context,
         global::System.Threading.CancellationToken cancellationToken)
     {
-        var route = $"/v1/entity/{request.Id}";
+        var route = $"/v1/entity/{(global::Shiny.Mediator.Http.HttpParameterFormatter.FormatPath(request.Id))}";
 
         var httpRequest = this.CreateHttpRequest(context, global::System.Net.Http.HttpMethod.Get, route);
 
@@ -2603,7 +2603,7 @@ public partial class GetEntityChildrenHttpRequestHandler(global::Shiny.Mediator.
         global::Shiny.Mediator.IMediatorContext context,
         global::System.Threading.CancellationToken cancellationToken)
     {
-        var route = $"/v1/entity/{request.Id}/children";
+        var route = $"/v1/entity/{(global::Shiny.Mediator.Http.HttpParameterFormatter.FormatPath(request.Id))}/children";
 
         var httpRequest = this.CreateHttpRequest(context, global::System.Net.Http.HttpMethod.Get, route);
 
@@ -2677,25 +2677,11 @@ public partial class GetHistoryHttpRequestHandler(global::Shiny.Mediator.Http.Ht
         global::Shiny.Mediator.IMediatorContext context,
         global::System.Threading.CancellationToken cancellationToken)
     {
-        var route = $"/v1/entity/{request.Id}/history";
+        var route = $"/v1/entity/{(global::Shiny.Mediator.Http.HttpParameterFormatter.FormatPath(request.Id))}/history";
 
-        if (request.Date != null)
-        {
-            route += route.Contains("?") ? "&" : "?";
-            route += $"date={request.Date}";
-        }
-
-        if (request.From != null)
-        {
-            route += route.Contains("?") ? "&" : "?";
-            route += $"from={request.From}";
-        }
-
-        if (request.To != null)
-        {
-            route += route.Contains("?") ? "&" : "?";
-            route += $"to={request.To}";
-        }
+        route = global::Shiny.Mediator.Http.HttpParameterFormatter.AppendQuery(route, "date", request.Date);
+        route = global::Shiny.Mediator.Http.HttpParameterFormatter.AppendQuery(route, "from", request.From);
+        route = global::Shiny.Mediator.Http.HttpParameterFormatter.AppendQuery(route, "to", request.To);
 
         var httpRequest = this.CreateHttpRequest(context, global::System.Net.Http.HttpMethod.Get, route);
 
@@ -2757,7 +2743,7 @@ public partial class GetHistoryCoverageHttpRequestHandler(global::Shiny.Mediator
         global::Shiny.Mediator.IMediatorContext context,
         global::System.Threading.CancellationToken cancellationToken)
     {
-        var route = $"/v1/entity/{request.Id}/history/coverage";
+        var route = $"/v1/entity/{(global::Shiny.Mediator.Http.HttpParameterFormatter.FormatPath(request.Id))}/history/coverage";
 
         var httpRequest = this.CreateHttpRequest(context, global::System.Net.Http.HttpMethod.Get, route);
 
@@ -2831,25 +2817,11 @@ public partial class GetHistoryDailyHttpRequestHandler(global::Shiny.Mediator.Ht
         global::Shiny.Mediator.IMediatorContext context,
         global::System.Threading.CancellationToken cancellationToken)
     {
-        var route = $"/v1/entity/{request.Id}/history/daily";
+        var route = $"/v1/entity/{(global::Shiny.Mediator.Http.HttpParameterFormatter.FormatPath(request.Id))}/history/daily";
 
-        if (request.Date != null)
-        {
-            route += route.Contains("?") ? "&" : "?";
-            route += $"date={request.Date}";
-        }
-
-        if (request.From != null)
-        {
-            route += route.Contains("?") ? "&" : "?";
-            route += $"from={request.From}";
-        }
-
-        if (request.To != null)
-        {
-            route += route.Contains("?") ? "&" : "?";
-            route += $"to={request.To}";
-        }
+        route = global::Shiny.Mediator.Http.HttpParameterFormatter.AppendQuery(route, "date", request.Date);
+        route = global::Shiny.Mediator.Http.HttpParameterFormatter.AppendQuery(route, "from", request.From);
+        route = global::Shiny.Mediator.Http.HttpParameterFormatter.AppendQuery(route, "to", request.To);
 
         var httpRequest = this.CreateHttpRequest(context, global::System.Net.Http.HttpMethod.Get, route);
 
@@ -2915,13 +2887,9 @@ public partial class GetEntityLiveDataHttpRequestHandler(global::Shiny.Mediator.
         global::Shiny.Mediator.IMediatorContext context,
         global::System.Threading.CancellationToken cancellationToken)
     {
-        var route = $"/v1/entity/{request.Id}/live";
+        var route = $"/v1/entity/{(global::Shiny.Mediator.Http.HttpParameterFormatter.FormatPath(request.Id))}/live";
 
-        if (request.EntityType != null)
-        {
-            route += route.Contains("?") ? "&" : "?";
-            route += $"entityType={request.EntityType}";
-        }
+        route = global::Shiny.Mediator.Http.HttpParameterFormatter.AppendQuery(route, "entityType", request.EntityType);
 
         var httpRequest = this.CreateHttpRequest(context, global::System.Net.Http.HttpMethod.Get, route);
 
@@ -2983,7 +2951,7 @@ public partial class GetEntityScheduleHttpRequestHandler(global::Shiny.Mediator.
         global::Shiny.Mediator.IMediatorContext context,
         global::System.Threading.CancellationToken cancellationToken)
     {
-        var route = $"/v1/entity/{request.Id}/schedule";
+        var route = $"/v1/entity/{(global::Shiny.Mediator.Http.HttpParameterFormatter.FormatPath(request.Id))}/schedule";
 
         var httpRequest = this.CreateHttpRequest(context, global::System.Net.Http.HttpMethod.Get, route);
 
@@ -3053,7 +3021,7 @@ public partial class GetEntityScheduleYearMonthHttpRequestHandler(global::Shiny.
         global::Shiny.Mediator.IMediatorContext context,
         global::System.Threading.CancellationToken cancellationToken)
     {
-        var route = $"/v1/entity/{request.Id}/schedule/{request.Year}/{request.Month}";
+        var route = $"/v1/entity/{(global::Shiny.Mediator.Http.HttpParameterFormatter.FormatPath(request.Id))}/schedule/{(global::Shiny.Mediator.Http.HttpParameterFormatter.FormatPath(request.Year))}/{(global::Shiny.Mediator.Http.HttpParameterFormatter.FormatPath(request.Month))}";
 
         var httpRequest = this.CreateHttpRequest(context, global::System.Net.Http.HttpMethod.Get, route);
 

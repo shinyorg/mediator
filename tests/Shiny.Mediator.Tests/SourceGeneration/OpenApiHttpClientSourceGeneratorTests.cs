@@ -570,6 +570,121 @@ public class OpenApiHttpClientSourceGeneratorTests(ITestOutputHelper output)
     }
 
 
+    [Fact(DisplayName = "OpenAPI - x-enumNames / x-enumFlags are ignored unless UseEnumNames is set")]
+    public void Enum_Names_Are_Opt_In()
+    {
+        var openApi = """
+        openapi: 3.0.1
+        info:
+          title: Test API
+          version: '1.0'
+        paths: {}
+        components:
+          schemas:
+            OrderStatus:
+              type: integer
+              enum: [1, 2]
+              x-enumNames: [Open, Closed]
+              x-enumFlags: true
+        """;
+
+        string Generate(bool useEnumNames)
+        {
+            var buildProps = new Dictionary<string, string>
+            {
+                ["build_metadata.AdditionalFiles.SourceItemGroup"] = "MediatorHttp",
+                ["build_metadata.AdditionalFiles.Namespace"] = "TestApi",
+                ["build_property.RootNamespace"] = "UnitTests",
+                ["build_property.AssemblyName"] = "UnitTests"
+            };
+            if (useEnumNames)
+                buildProps["build_metadata.AdditionalFiles.UseEnumNames"] = "true";
+
+            var result = RunGenerator([new MockAdditionalText("names.yaml", openApi)], buildProps);
+            result.Diagnostics.Where(x => x.Severity == DiagnosticSeverity.Error).ShouldBeEmpty();
+            return result.GeneratedSources.Single(x => x.HintName.Contains("OrderStatus")).SourceText.ToString();
+        }
+
+        var off = Generate(false);
+        off.ShouldContain("Value1 = 1,");
+        off.ShouldNotContain("[global::System.Flags]");
+
+        var on = Generate(true);
+        on.ShouldContain("Open = 1,");
+        on.ShouldContain("Closed = 2,");
+        on.ShouldContain("[global::System.Flags]");
+    }
+
+
+    [Fact(DisplayName = "OpenAPI - numeric enum parameters are sent as their value, string enums by name")]
+    public void Enum_Parameters_Formatting()
+    {
+        var openApi = """
+        openapi: 3.0.1
+        info:
+          title: Test API
+          version: '1.0'
+        paths:
+          /items/{status}:
+            get:
+              operationId: getItems
+              parameters:
+                - name: status
+                  in: path
+                  required: true
+                  schema:
+                    $ref: '#/components/schemas/Status'
+                - name: statuses
+                  in: query
+                  schema:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Status'
+                - name: colour
+                  in: query
+                  schema:
+                    $ref: '#/components/schemas/Colour'
+                - name: X-Status
+                  in: header
+                  schema:
+                    $ref: '#/components/schemas/Status'
+              responses:
+                '200':
+                  description: OK
+                  content:
+                    application/json:
+                      schema:
+                        type: string
+        components:
+          schemas:
+            Status:
+              type: integer
+              enum: [0, 1, 2]
+            Colour:
+              type: string
+              enum: [red, green]
+        """;
+
+        var additionalFiles = new AdditionalText[] { new MockAdditionalText("enumparams.yaml", openApi) };
+        var buildProps = new Dictionary<string, string>
+        {
+            ["build_metadata.AdditionalFiles.SourceItemGroup"] = "MediatorHttp",
+            ["build_metadata.AdditionalFiles.Namespace"] = "TestApi",
+            ["build_property.RootNamespace"] = "UnitTests",
+            ["build_property.AssemblyName"] = "UnitTests"
+        };
+
+        var result = RunGenerator(additionalFiles, buildProps);
+        result.Diagnostics.Where(x => x.Severity == DiagnosticSeverity.Error).ShouldBeEmpty();
+
+        var handler = result.GeneratedSources.Single(x => x.HintName.Contains("GetItemsHttpRequestHandler")).SourceText.ToString();
+        handler.ShouldContain("FormatPath(request.Status, true)");
+        handler.ShouldContain("AppendQuery(route, \"statuses\", request.Statuses, true)");
+        handler.ShouldContain("AppendQuery(route, \"colour\", request.Colour);");
+        handler.ShouldContain("AddHeader(httpRequest, \"X-Status\", request.XStatus, true)");
+    }
+
+
     [Fact(DisplayName = "OpenAPI - type-less nullable (nullable + allOf $ref) stays nullable and mixed oneOf stays string (YAML)")]
     public void TypeLess_Nullable_And_Mixed_OneOf_Yaml()
     {

@@ -29,11 +29,7 @@ public partial class SearchRequestHandler(global::Shiny.Mediator.Http.HttpHandle
     {
         var route = "/api/search";
 
-        if (request.SearchTerm != null)
-        {
-            route += route.Contains("?") ? "&" : "?";
-            route += $"query={request.SearchTerm}";
-        }
+        route = global::Shiny.Mediator.Http.HttpParameterFormatter.AppendQuery(route, "query", request.SearchTerm);
 
         var httpRequest = this.CreateHttpRequest(context, global::System.Net.Http.HttpMethod.Get, route);
 

@@ -8,4 +8,7 @@ public class MediatorHttpItemConfig
     public bool GenerateModelsOnly { get; set; }
     public bool UseInternalClasses { get; set; }
     public bool GenerateJsonConverters { get; set; }
+
+    /// <summary>Name numeric enum members from x-enumNames / x-enum-varnames and add [Flags] for x-enumFlags.</summary>
+    public bool UseEnumNames { get; set; }
 }

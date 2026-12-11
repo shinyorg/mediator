@@ -139,7 +139,8 @@ public class OpenApiHttpClientSourceGenerator : IIncrementalGenerator
             ContractPostfix = GetProperty(options, "ContractPostfix", "HttpRequest"),
             GenerateModelsOnly = GetProperty(options, "GenerateModelsOnly", null)?.Equals("true", StringComparison.InvariantCultureIgnoreCase) ?? false,
             UseInternalClasses = GetProperty(options, "UseInternalClasses", null)?.Equals("true", StringComparison.InvariantCultureIgnoreCase) ?? Constants.DefaultOpenApiRegistrationUseInternal,
-            GenerateJsonConverters = GetProperty(options, "GenerateJsonConverters", null)?.Equals("true", StringComparison.InvariantCultureIgnoreCase) ?? Constants.DefaultOpenApiGenerateJsonConverters
+            GenerateJsonConverters = GetProperty(options, "GenerateJsonConverters", null)?.Equals("true", StringComparison.InvariantCultureIgnoreCase) ?? Constants.DefaultOpenApiGenerateJsonConverters,
+            UseEnumNames = GetProperty(options, "UseEnumNames", null)?.Equals("true", StringComparison.InvariantCultureIgnoreCase) ?? false
         };
     }
 
@@ -691,7 +692,8 @@ public class OpenApiHttpClientSourceGenerator : IIncrementalGenerator
                         paramType,
                         propertyType,
                         parameter.Description,
-                        parameter.Deprecated
+                        parameter.Deprecated,
+                        IsNumericEnum(propertyType, modelGenerator)
                     ));
                 }
             }
@@ -1007,6 +1009,28 @@ public class OpenApiHttpClientSourceGenerator : IIncrementalGenerator
     }
 
     
+    // numeric OpenAPI enums are generated with Value0/Value1 members - the server expects the number, not the member name
+    static bool IsNumericEnum(string? typeName, OpenApiModelGenerator modelGenerator)
+    {
+        if (typeName == null)
+            return false;
+
+        var name = typeName.Trim();
+        const string listPrefix = "global::System.Collections.Generic.List<";
+        if (name.StartsWith(listPrefix, StringComparison.Ordinal) && name.EndsWith(">", StringComparison.Ordinal))
+            name = name.Substring(listPrefix.Length, name.Length - listPrefix.Length - 1);
+
+        name = name.TrimEnd('?');
+        if (name.EndsWith("[]", StringComparison.Ordinal))
+            name = name.Substring(0, name.Length - 2).TrimEnd('?');
+
+        if (name.StartsWith("global::", StringComparison.Ordinal))
+            name = name.Substring("global::".Length);
+
+        return modelGenerator.EnumTypeNames.TryGetValue(name, out var isStringEnum) && !isStringEnum;
+    }
+
+
     static string GetSchemaType(IOpenApiSchema schema, MediatorHttpItemConfig config)
     {
         string? schemaType = null;
@@ -1023,7 +1047,8 @@ public class OpenApiHttpClientSourceGenerator : IIncrementalGenerator
         {
             schemaType = schema.Format == "int64" ? "long" : 
                          schema.Format == "float" ? "float" : 
-                         schema.Format == "double" ? "double" : "int";
+                         schema.Format == "double" ? "double" :
+                         schema.Format == "decimal" ? "decimal" : "int";
         }
         else if (OpenApiCompat.IsMixedTypeWithString(schema))
         {
@@ -1096,7 +1121,8 @@ public class OpenApiHttpClientSourceGenerator : IIncrementalGenerator
             schemaType = schema.Format == "int64" ? "long" : "int";
 
         else if (schema.Type?.HasFlag(JsonSchemaType.Number) == true)
-            schemaType = schema.Format == "float" ? "float" : "double";
+            schemaType = schema.Format == "float" ? "float" :
+                         schema.Format == "decimal" ? "decimal" : "double";
 
         else if (schema.Type?.HasFlag(JsonSchemaType.Boolean) == true)
             schemaType =  "bool";
@@ -1118,7 +1144,7 @@ public class OpenApiHttpClientSourceGenerator : IIncrementalGenerator
     }
     
     static bool IsNumericFormat(string? format)
-        => format is "int32" or "int64" or "float" or "double";
+        => format is "int32" or "int64" or "float" or "double" or "decimal";
     
     static string GetStringSchemaType(IOpenApiSchema schema) => schema.Format switch
     {
@@ -1126,6 +1152,7 @@ public class OpenApiHttpClientSourceGenerator : IIncrementalGenerator
         "uuid" => "global::System.Guid",
         "date" => "global::System.DateOnly",
         "time" => "global::System.TimeOnly",
+        "byte" or "binary" => "byte[]",
         _ => "string"
     };
     

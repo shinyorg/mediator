@@ -247,11 +247,7 @@ public partial class GetTicksHttpRequestHandler(global::Shiny.Mediator.Http.Http
     {
         var route = "/ticks";
 
-        if (request.Count != null)
-        {
-            route += route.Contains("?") ? "&" : "?";
-            route += $"count={request.Count}";
-        }
+        route = global::Shiny.Mediator.Http.HttpParameterFormatter.AppendQuery(route, "count", request.Count);
 
         var httpRequest = this.CreateHttpRequest(context, global::System.Net.Http.HttpMethod.Get, route);
 
@@ -425,17 +421,8 @@ public partial class GetLegacyPetsHttpRequestHandler(global::Shiny.Mediator.Http
     {
         var route = "/pets/legacy";
 
-        if (request.Filter != null)
-        {
-            route += route.Contains("?") ? "&" : "?";
-            route += $"filter={request.Filter}";
-        }
-
-        if (request.Name != null)
-        {
-            route += route.Contains("?") ? "&" : "?";
-            route += $"name={request.Name}";
-        }
+        route = global::Shiny.Mediator.Http.HttpParameterFormatter.AppendQuery(route, "filter", request.Filter);
+        route = global::Shiny.Mediator.Http.HttpParameterFormatter.AppendQuery(route, "name", request.Name);
 
         var httpRequest = this.CreateHttpRequest(context, global::System.Net.Http.HttpMethod.Get, route);
 

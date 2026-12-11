@@ -65,7 +65,7 @@ public partial class GetAdsHttpRequestHandler(global::Shiny.Mediator.Http.HttpHa
         global::Shiny.Mediator.IMediatorContext context,
         global::System.Threading.CancellationToken cancellationToken)
     {
-        var route = $"/ads/{request.Id}";
+        var route = $"/ads/{(global::Shiny.Mediator.Http.HttpParameterFormatter.FormatPath(request.Id))}";
 
         var httpRequest = this.CreateHttpRequest(context, global::System.Net.Http.HttpMethod.Get, route);
 
@@ -122,7 +122,7 @@ public partial class GetUsersPostsHttpRequestHandler(global::Shiny.Mediator.Http
         global::Shiny.Mediator.IMediatorContext context,
         global::System.Threading.CancellationToken cancellationToken)
     {
-        var route = $"/users/{request.UserId}/posts/{request.PostId}";
+        var route = $"/users/{(global::Shiny.Mediator.Http.HttpParameterFormatter.FormatPath(request.UserId))}/posts/{(global::Shiny.Mediator.Http.HttpParameterFormatter.FormatPath(request.PostId))}";
 
         var httpRequest = this.CreateHttpRequest(context, global::System.Net.Http.HttpMethod.Get, route);
 
@@ -178,7 +178,7 @@ public partial class DeleteItemsDetailsHttpRequestHandler(global::Shiny.Mediator
         global::Shiny.Mediator.IMediatorContext context,
         global::System.Threading.CancellationToken cancellationToken)
     {
-        var route = $"/items/{request.ItemId}/details";
+        var route = $"/items/{(global::Shiny.Mediator.Http.HttpParameterFormatter.FormatPath(request.ItemId))}/details";
 
         var httpRequest = this.CreateHttpRequest(context, global::System.Net.Http.HttpMethod.Delete, route);
 

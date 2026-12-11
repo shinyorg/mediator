@@ -31,10 +31,8 @@ public partial class GetDataRequestHandler(global::Shiny.Mediator.Http.HttpHandl
 
         var httpRequest = this.CreateHttpRequest(context, global::System.Net.Http.HttpMethod.Get, route);
 
-        if (request.ApiKey != null)
-            httpRequest.Headers.Add("X-Api-Key", request.ApiKey.ToString());
-        if (request.Authorization != null)
-            httpRequest.Headers.Add("Authorization", request.Authorization.ToString());
+        global::Shiny.Mediator.Http.HttpParameterFormatter.AddHeader(httpRequest, "X-Api-Key", request.ApiKey);
+        global::Shiny.Mediator.Http.HttpParameterFormatter.AddHeader(httpRequest, "Authorization", request.Authorization);
 
         return this.HandleRequest<global::TestNamespace.GetDataRequest, global::TestNamespace.DataResult>(
             httpRequest,

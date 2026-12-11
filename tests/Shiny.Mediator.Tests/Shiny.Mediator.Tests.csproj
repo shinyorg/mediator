@@ -92,6 +92,13 @@
                       ContractPostfix="HttpRequest"
                       GenerateJsonConverters="true"
                       Visible="false"/>
+        <!--numeric enums (UseEnumNames, x-enumFlags, long), decimal and byte[] formats (OpenApiEnumSerializationTests)-->
+        <MediatorHttp Include="SourceGeneration\enums.json"
+                      Namespace="EnumsApi"
+                      ContractPostfix="HttpRequest"
+                      GenerateJsonConverters="true"
+                      UseEnumNames="true"
+                      Visible="false"/>
         <!--member, body and response shapes read back through the generated resolver alone (OpenApiResolverCoverageTests)-->
         <MediatorHttp Include="SourceGeneration\resolver-coverage.json"
                       Namespace="ResolverCoverageApi"

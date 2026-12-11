@@ -100,24 +100,22 @@ public partial class PutUsersHttpRequestHandler(global::Shiny.Mediator.Http.Http
     : global::Shiny.Mediator.Http.BaseHttpRequestHandler(services),
       global::Shiny.Mediator.IRequestHandler<global::TestApi.PutUsersHttpRequest, global::TestApi.User>
 {
+    readonly global::Shiny.ISerializer __bodySerializer = services.Serializer;
+
     public global::System.Threading.Tasks.Task<global::TestApi.User> Handle(
         global::TestApi.PutUsersHttpRequest request,
         global::Shiny.Mediator.IMediatorContext context,
         global::System.Threading.CancellationToken cancellationToken)
     {
-        var route = $"/users/{request.Id}";
+        var route = $"/users/{(global::Shiny.Mediator.Http.HttpParameterFormatter.FormatPath(request.Id))}";
 
-        if (request.Filter != null)
-        {
-            route += route.Contains("?") ? "&" : "?";
-            route += $"filter={request.Filter}";
-        }
+        route = global::Shiny.Mediator.Http.HttpParameterFormatter.AppendQuery(route, "filter", request.Filter);
 
         var httpRequest = this.CreateHttpRequest(context, global::System.Net.Http.HttpMethod.Put, route);
 
         if (request.Body != null)
         {
-            var json = services.Serializer.Serialize(request.Body);
+            var json = this.__bodySerializer.Serialize(request.Body);
             httpRequest.Content = new global::System.Net.Http.StringContent(json, global::System.Text.Encoding.UTF8, "application/json");
         }
 
@@ -168,6 +166,8 @@ public partial class PostItemsHttpRequestHandler(global::Shiny.Mediator.Http.Htt
     : global::Shiny.Mediator.Http.BaseHttpRequestHandler(services),
       global::Shiny.Mediator.IRequestHandler<global::TestApi.PostItemsHttpRequest, global::System.Net.Http.HttpResponseMessage>
 {
+    readonly global::Shiny.ISerializer __bodySerializer = services.Serializer;
+
     public global::System.Threading.Tasks.Task<global::System.Net.Http.HttpResponseMessage> Handle(
         global::TestApi.PostItemsHttpRequest request,
         global::Shiny.Mediator.IMediatorContext context,
@@ -179,7 +179,7 @@ public partial class PostItemsHttpRequestHandler(global::Shiny.Mediator.Http.Htt
 
         if (request.Body != null)
         {
-            var json = services.Serializer.Serialize(request.Body);
+            var json = this.__bodySerializer.Serialize(request.Body);
             httpRequest.Content = new global::System.Net.Http.StringContent(json, global::System.Text.Encoding.UTF8, "application/json");
         }
 

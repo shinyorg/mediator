@@ -65,6 +65,7 @@
         <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="UseInternalClasses" Visible="false"/>
         <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="GenerateModelsOnly" Visible="false"/>
         <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="GenerateJsonConverters" Visible="false"/>
+        <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="UseEnumNames" Visible="false"/>
         <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="ContractPrefix" Visible="false"/>
         <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="ContractPostfix" Visible="false"/>
     </ItemGroup>
@@ -77,6 +78,7 @@
                              UseInternalClasses="%(MediatorHttp.UseInternalClasses)"
                              GenerateModelsOnly="%(MediatorHttp.GenerateModelsOnly)"
                              GenerateJsonConverters="%(MediatorHttp.GenerateJsonConverters)"
+                             UseEnumNames="%(MediatorHttp.UseEnumNames)"
                              ContractPrefix="%(MediatorHttp.ContractPrefix)"
                              ContractPostfix="%(MediatorHttp.ContractPostfix)"
                              SourceItemGroup="MediatorHttp"/>

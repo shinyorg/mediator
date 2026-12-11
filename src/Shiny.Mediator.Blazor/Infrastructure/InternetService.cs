@@ -22,14 +22,14 @@ public class InternetService : IInternetService, IDisposable
         this.jsRuntime = (JSInProcessRuntime)jsRuntime;
 
         this.dotNetRef = DotNetObjectReference.Create(this);
-        this.jsRuntime.InvokeVoid("MediatorServices.subscribe", this.dotNetRef);
+        MediatorJsInterop.InvokeVoid(this.jsRuntime, "MediatorServices.subscribe", this.dotNetRef);
     }
 
     /// <inheritdoc/>
     public event EventHandler<bool>? StateChanged;
 
     /// <inheritdoc/>
-    public bool IsAvailable => this.jsRuntime.Invoke<bool>("MediatorServices.isOnline");
+    public bool IsAvailable => MediatorJsInterop.InvokeBool(this.jsRuntime, "MediatorServices.isOnline");
 
 
     /// <summary>
@@ -79,5 +79,5 @@ public class InternetService : IInternetService, IDisposable
 
 
     /// <inheritdoc/>
-    public void Dispose() => this.jsRuntime.InvokeVoid("MediatorServices.unsubscribe");
+    public void Dispose() => MediatorJsInterop.InvokeVoid(this.jsRuntime, "MediatorServices.unsubscribe");
 }

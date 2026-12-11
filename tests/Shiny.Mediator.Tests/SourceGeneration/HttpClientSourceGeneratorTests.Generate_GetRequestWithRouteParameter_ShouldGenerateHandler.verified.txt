@@ -27,7 +27,7 @@ public partial class GetUserRequestHandler(global::Shiny.Mediator.Http.HttpHandl
         global::Shiny.Mediator.IMediatorContext context,
         global::System.Threading.CancellationToken cancellationToken)
     {
-        var route = $"/api/users/{request.UserId}";
+        var route = $"/api/users/{(global::Shiny.Mediator.Http.HttpParameterFormatter.FormatPath(request.UserId))}";
 
         var httpRequest = this.CreateHttpRequest(context, global::System.Net.Http.HttpMethod.Get, route);
 

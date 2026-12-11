@@ -25,9 +25,10 @@ public class HttpClientSourceGenerator : IIncrementalGenerator
                 
                 provider.GlobalOptions.TryGetValue("build_property.ShinyMediatorHttpRegistrationClassName", out var className);
                 provider.GlobalOptions.TryGetValue("build_property.ShinyMediatorHttpRegistrationMethodName", out var methodName);
-                provider.GlobalOptions.TryGetValue("build_property.ShinyMediatorHttpRegistrationAccessModifier", out var useInternalString);
+                // property names must match the <CompilerVisibleProperty> items in SourceGenerators.targets
+                provider.GlobalOptions.TryGetValue("build_property.ShinyMediatorHttpRegistrationUseInternalClass", out var useInternalString);
                 
-                provider.GlobalOptions.TryGetValue("build_property.ShinyMediatorHttpNamespace", out var @namespace);
+                provider.GlobalOptions.TryGetValue("build_property.ShinyMediatorHttpRegistrationNamespace", out var @namespace);
                 if (String.IsNullOrWhiteSpace(@namespace))
                 {
                     provider.GlobalOptions.TryGetValue("build_property.RootNamespace", out @namespace);
@@ -67,21 +68,22 @@ public class HttpClientSourceGenerator : IIncrementalGenerator
         });
     }
 
-    static bool IsCandidateHttpRequest(SyntaxNode node)
+    // Contracts can be classes or records (record / record class). The HTTP method attributes are
+    // AttributeTargets.Class, so the compiler itself rejects them on structs and record structs.
+    static bool IsCandidateHttpRequest(SyntaxNode node) => node switch
     {
-        if (node is not ClassDeclarationSyntax classDecl)
-            return false;
-
-        return classDecl.AttributeLists.Count > 0;
-    }
+        ClassDeclarationSyntax classDecl => classDecl.AttributeLists.Count > 0,
+        RecordDeclarationSyntax recordDecl => recordDecl.AttributeLists.Count > 0,
+        _ => false
+    };
 
     
     static HttpRequestResult? GetHttpRequestResult(GeneratorSyntaxContext context)
     {
-        var classDecl = (ClassDeclarationSyntax)context.Node;
+        var classDecl = (TypeDeclarationSyntax)context.Node;
         var symbol = context.SemanticModel.GetDeclaredSymbol(classDecl);
         
-        if (symbol is not INamedTypeSymbol classSymbol)
+        if (symbol is not INamedTypeSymbol { TypeKind: TypeKind.Class } classSymbol)
             return null;
 
         // Check for HTTP method attributes
@@ -97,7 +99,30 @@ public class HttpClientSourceGenerator : IIncrementalGenerator
             : null;
 
         if (route is null)
-            return null;
+        {
+            return new HttpRequestResult(
+                RequestInfo: null,
+                Diagnostic: new DiagnosticInfo(
+                    "SHINYMED_HTTP004",
+                    "HTTP request route is required",
+                    $"Type '{classSymbol.Name}' has an HTTP method attribute without a route. Supply a route such as [Get(\"/api/items\")]",
+                    classDecl.Identifier.GetLocation()
+                )
+            );
+        }
+
+        if (classSymbol.IsGenericType)
+        {
+            return new HttpRequestResult(
+                RequestInfo: null,
+                Diagnostic: new DiagnosticInfo(
+                    "SHINYMED_HTTP005",
+                    "HTTP request cannot be generic",
+                    $"Type '{classSymbol.Name}' is generic. HTTP handlers can only be generated for non-generic request types",
+                    classDecl.Identifier.GetLocation()
+                )
+            );
+        }
 
         // Determine HTTP method from attribute name
         var httpMethod = httpAttribute.AttributeClass!.Name switch
@@ -150,7 +175,14 @@ public class HttpClientSourceGenerator : IIncrementalGenerator
         var properties = new List<PropertyInfo>();
         var bodyCount = 0;
         
-        foreach (var member in classSymbol.GetMembers().OfType<IPropertySymbol>())
+        // records add an implicit EqualityContract property; positional record parameters are real
+        // properties (annotate them with [property: Body] / [property: Query] / [property: Header])
+        var members = classSymbol
+            .GetMembers()
+            .OfType<IPropertySymbol>()
+            .Where(x => !x.IsImplicitlyDeclared && !x.IsStatic && !x.IsIndexer);
+
+        foreach (var member in members)
         {
             var headerAttr = member.GetAttributes()
                 .FirstOrDefault(a => a.AttributeClass?.Name == "HeaderAttribute");
@@ -234,7 +266,7 @@ public class HttpClientSourceGenerator : IIncrementalGenerator
                     Diagnostic: new DiagnosticInfo(
                         "SHINYMED_HTTP003",
                         "Route parameter must exist as class property",
-                        $"Type '{classSymbol.Name}' has route parameter '{routeParam}' in route '{route}', but no matching property was found. Add a property named '{routeParam}' to the class",
+                        $"Type '{classSymbol.Name}' has route parameter '{routeParam}' in route '{route}', but no matching property was found. Add a property named '{routeParam}' to the type",
                         classDecl.Identifier.GetLocation()
                     )
                 );
@@ -314,8 +346,9 @@ public class HttpClientSourceGenerator : IIncrementalGenerator
                     diag.Location
                 ));
             }
-            else if (result.RequestInfo is not null)
+            else if (result.RequestInfo is not null && !validRequests.Any(x => SymbolEqualityComparer.Default.Equals(x.ClassSymbol, result.RequestInfo.ClassSymbol)))
             {
+                // a partial contract with attribute lists on several declarations is only generated once
                 validRequests.Add(result.RequestInfo);
             }
         }
@@ -427,12 +460,49 @@ public class HttpClientSourceGenerator : IIncrementalGenerator
                 parameterName,
                 false,
                 paramType,
-                GetFullTypeName(prop.Type)
+                GetFullTypeName(prop.Type),
+                EnumAsNumber: IsNumberEnum(prop.Type)
             ));
         }
 
         return httpProperties;
     }
+
+    // an enum (or Nullable / array / IEnumerable<T> of one) marked [JsonConverter(typeof(JsonNumberEnumConverter<T>))]
+    // goes over the wire as its number, so route/query/header values are sent the same way
+    static bool IsNumberEnum(ITypeSymbol type)
+    {
+        var element = GetElementType(type);
+        if (element is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable)
+            element = nullable.TypeArguments[0];
+
+        if (element.TypeKind != TypeKind.Enum)
+            return false;
+
+        return element
+            .GetAttributes()
+            .Where(x => x.AttributeClass?.ToDisplayString() == "System.Text.Json.Serialization.JsonConverterAttribute")
+            .Select(x => x.ConstructorArguments.FirstOrDefault().Value as INamedTypeSymbol)
+            .Any(x => x?.OriginalDefinition.ToDisplayString() == "System.Text.Json.Serialization.JsonNumberEnumConverter<TEnum>");
+    }
+
+
+    static ITypeSymbol GetElementType(ITypeSymbol type)
+    {
+        if (type is IArrayTypeSymbol array)
+            return array.ElementType;
+
+        if (type.SpecialType == SpecialType.System_String)
+            return type;
+
+        var enumerable = type
+            .AllInterfaces
+            .Concat(type is INamedTypeSymbol named ? [named] : Array.Empty<INamedTypeSymbol>())
+            .FirstOrDefault(x => x.OriginalDefinition.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T);
+
+        return enumerable?.TypeArguments[0] ?? type;
+    }
+
 
     static string GetFullTypeName(ITypeSymbol type) => type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
     static string GetSimpleTypeName(ITypeSymbol type) => type.Name;

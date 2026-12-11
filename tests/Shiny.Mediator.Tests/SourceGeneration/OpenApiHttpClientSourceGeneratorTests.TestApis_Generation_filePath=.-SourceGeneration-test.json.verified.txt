@@ -83,18 +83,20 @@ public partial class InsertPropertyHttpRequestHandler(global::Shiny.Mediator.Htt
     : global::Shiny.Mediator.Http.BaseHttpRequestHandler(services),
       global::Shiny.Mediator.IRequestHandler<global::TestApi.InsertPropertyHttpRequest, global::TestApi.UserInfo>
 {
+    readonly global::Shiny.ISerializer __bodySerializer = services.Serializer;
+
     public global::System.Threading.Tasks.Task<global::TestApi.UserInfo> Handle(
         global::TestApi.InsertPropertyHttpRequest request,
         global::Shiny.Mediator.IMediatorContext context,
         global::System.Threading.CancellationToken cancellationToken)
     {
-        var route = $"/api/properties/{request.Id}";
+        var route = $"/api/properties/{(global::Shiny.Mediator.Http.HttpParameterFormatter.FormatPath(request.Id))}";
 
         var httpRequest = this.CreateHttpRequest(context, global::System.Net.Http.HttpMethod.Post, route);
 
         if (request.Body != null)
         {
-            var json = services.Serializer.Serialize(request.Body);
+            var json = this.__bodySerializer.Serialize(request.Body);
             httpRequest.Content = new global::System.Net.Http.StringContent(json, global::System.Text.Encoding.UTF8, "application/json");
         }
 
@@ -146,18 +148,20 @@ public partial class UpdatePropertyHttpRequestHandler(global::Shiny.Mediator.Htt
     : global::Shiny.Mediator.Http.BaseHttpRequestHandler(services),
       global::Shiny.Mediator.IRequestHandler<global::TestApi.UpdatePropertyHttpRequest, global::TestApi.UserInfo>
 {
+    readonly global::Shiny.ISerializer __bodySerializer = services.Serializer;
+
     public global::System.Threading.Tasks.Task<global::TestApi.UserInfo> Handle(
         global::TestApi.UpdatePropertyHttpRequest request,
         global::Shiny.Mediator.IMediatorContext context,
         global::System.Threading.CancellationToken cancellationToken)
     {
-        var route = $"/api/properties/{request.Id}";
+        var route = $"/api/properties/{(global::Shiny.Mediator.Http.HttpParameterFormatter.FormatPath(request.Id))}";
 
         var httpRequest = this.CreateHttpRequest(context, global::System.Net.Http.HttpMethod.Put, route);
 
         if (request.Body != null)
         {
-            var json = services.Serializer.Serialize(request.Body);
+            var json = this.__bodySerializer.Serialize(request.Body);
             httpRequest.Content = new global::System.Net.Http.StringContent(json, global::System.Text.Encoding.UTF8, "application/json");
         }
 

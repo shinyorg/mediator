@@ -896,7 +896,7 @@ public partial class GetEntityHttpRequestHandler(global::Shiny.Mediator.Http.Htt
         global::Shiny.Mediator.IMediatorContext context,
         global::System.Threading.CancellationToken cancellationToken)
     {
-        var route = $"/entity/{request.EntityID}";
+        var route = $"/entity/{(global::Shiny.Mediator.Http.HttpParameterFormatter.FormatPath(request.EntityID))}";
 
         var httpRequest = this.CreateHttpRequest(context, global::System.Net.Http.HttpMethod.Get, route);
 
@@ -958,7 +958,7 @@ public partial class GetEntityChildrenHttpRequestHandler(global::Shiny.Mediator.
         global::Shiny.Mediator.IMediatorContext context,
         global::System.Threading.CancellationToken cancellationToken)
     {
-        var route = $"/entity/{request.EntityID}/children";
+        var route = $"/entity/{(global::Shiny.Mediator.Http.HttpParameterFormatter.FormatPath(request.EntityID))}/children";
 
         var httpRequest = this.CreateHttpRequest(context, global::System.Net.Http.HttpMethod.Get, route);
 
@@ -1020,7 +1020,7 @@ public partial class GetEntityLiveDataHttpRequestHandler(global::Shiny.Mediator.
         global::Shiny.Mediator.IMediatorContext context,
         global::System.Threading.CancellationToken cancellationToken)
     {
-        var route = $"/entity/{request.EntityID}/live";
+        var route = $"/entity/{(global::Shiny.Mediator.Http.HttpParameterFormatter.FormatPath(request.EntityID))}/live";
 
         var httpRequest = this.CreateHttpRequest(context, global::System.Net.Http.HttpMethod.Get, route);
 
@@ -1082,7 +1082,7 @@ public partial class GetEntityScheduleUpcomingHttpRequestHandler(global::Shiny.M
         global::Shiny.Mediator.IMediatorContext context,
         global::System.Threading.CancellationToken cancellationToken)
     {
-        var route = $"/entity/{request.EntityID}/schedule";
+        var route = $"/entity/{(global::Shiny.Mediator.Http.HttpParameterFormatter.FormatPath(request.EntityID))}/schedule";
 
         var httpRequest = this.CreateHttpRequest(context, global::System.Net.Http.HttpMethod.Get, route);
 
@@ -1152,7 +1152,7 @@ public partial class GetEntityScheduleYearMonthHttpRequestHandler(global::Shiny.
         global::Shiny.Mediator.IMediatorContext context,
         global::System.Threading.CancellationToken cancellationToken)
     {
-        var route = $"/entity/{request.EntityID}/schedule/{request.Year}/{request.Month}";
+        var route = $"/entity/{(global::Shiny.Mediator.Http.HttpParameterFormatter.FormatPath(request.EntityID))}/schedule/{(global::Shiny.Mediator.Http.HttpParameterFormatter.FormatPath(request.Year))}/{(global::Shiny.Mediator.Http.HttpParameterFormatter.FormatPath(request.Month))}";
 
         var httpRequest = this.CreateHttpRequest(context, global::System.Net.Http.HttpMethod.Get, route);
 

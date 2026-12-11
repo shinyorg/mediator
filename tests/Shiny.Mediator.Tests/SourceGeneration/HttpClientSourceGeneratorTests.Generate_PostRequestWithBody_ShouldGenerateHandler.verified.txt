@@ -22,6 +22,8 @@ public partial class CreateUserRequestHandler(global::Shiny.Mediator.Http.HttpHa
     : global::Shiny.Mediator.Http.BaseHttpRequestHandler(services),
       global::Shiny.Mediator.IRequestHandler<global::TestNamespace.CreateUserRequest, global::TestNamespace.UserResult>
 {
+    readonly global::Shiny.ISerializer __bodySerializer = services.Serializer;
+
     public global::System.Threading.Tasks.Task<global::TestNamespace.UserResult> Handle(
         global::TestNamespace.CreateUserRequest request,
         global::Shiny.Mediator.IMediatorContext context,
@@ -33,7 +35,7 @@ public partial class CreateUserRequestHandler(global::Shiny.Mediator.Http.HttpHa
 
         if (request.Body != null)
         {
-            var json = services.Serializer.Serialize(request.Body);
+            var json = this.__bodySerializer.Serialize(request.Body);
             httpRequest.Content = new global::System.Net.Http.StringContent(json, global::System.Text.Encoding.UTF8, "application/json");
         }
 
