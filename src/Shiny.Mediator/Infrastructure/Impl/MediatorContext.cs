@@ -51,7 +51,10 @@ class MediatorContext(
         lock (this.children)
         {
             var msg = newMessage ?? this.Message;
-            var act = this.StartActivity("child_mediator");
+
+            // children share the parent's activity - nothing would stop a span started here, and
+            // the telemetry middleware starts a span per child execution instead
+            var act = this.Activity;
 
             var scope = reuseScope
                 ? this.ServiceScope
@@ -77,8 +80,12 @@ class MediatorContext(
 
     public Activity? StartActivity(string activityName)
     {
-        var childActivity = this.Activity?.Start();
-        
+        // this used to call Start() on the context's own activity, which handed back that same activity -
+        // disposing the "child" then stopped the parent span early
+        var childActivity = this.Activity == null
+            ? MediatorActivitySource.Value.StartActivity(activityName)
+            : MediatorActivitySource.Value.StartActivity(activityName, ActivityKind.Internal, this.Activity.Context);
+
         if (childActivity != null)
         {
             childActivity.SetTag("operation_id", this.Id);

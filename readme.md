@@ -55,6 +55,7 @@ Starting in v6.6 JSON flows through [`Shiny.Extensions.Serialization`](https://w
   - [User Exception Handling notifications](https://shinylib.net/mediator/middleware/usererrornotifications)
   - Exception Handling logging
   - [Performance Time Logging](https://shinylib.net/mediator/middleware/performancelogging)
+  - [Telemetry](https://shinylib.net/mediator/middleware/telemetry) - OpenTelemetry-ready metrics (`IMeterFactory`: duration, executions, failures) and tracing (`ActivitySource`) for every request, command, event & stream with `AddTelemetry()` - in the core package, AOT safe
   - [Main Thread Dispatching](https://shinylib.net/mediator/middleware/mainthread)
   - [Replayable Streams](https://shinylib.net/mediator/middleware/replay)
   - [Refresh Timer Streams](https://shinylib.net/mediator/middleware/refresh)

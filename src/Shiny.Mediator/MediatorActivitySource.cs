@@ -10,7 +10,13 @@ namespace Shiny.Mediator;
 public static class MediatorActivitySource
 {
     /// <summary>
+    /// The name of the default <see cref="ActivitySource"/> - subscribe to it with
+    /// <c>tracing.AddSource(MediatorActivitySource.Name)</c> in OpenTelemetry.
+    /// </summary>
+    public const string Name = "shiny.mediator";
+
+    /// <summary>
     /// The <see cref="ActivitySource"/> used by mediator infrastructure to start activities.
     /// </summary>
-    public static ActivitySource Value { get; set; } = new("shiny.mediator");
+    public static ActivitySource Value { get; set; } = new(Name);
 }

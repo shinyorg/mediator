@@ -50,6 +50,25 @@ public static class RegistrationExtensions
 
 
         /// <summary>
+        /// Installs the telemetry middleware for requests, commands, events and streams. Each execution records
+        /// <c>shiny.mediator.{request|command|event|stream}.duration</c> (seconds), <c>.executions</c> and <c>.failures</c>
+        /// on the <see cref="MediatorTelemetry.MeterName"/> meter (created through <see cref="System.Diagnostics.Metrics.IMeterFactory"/>),
+        /// and a span on <see cref="MediatorActivitySource.Value"/> with the exception and error status recorded on failure.
+        /// Opt a contract or handler out with <c>Mediator:Telemetry</c> configuration (<c>Enabled: false</c>) or <see cref="NoTelemetryAttribute"/>.
+        /// </summary>
+        public ShinyMediatorBuilder AddTelemetry()
+        {
+            mediatorBuilder.Services.AddMetrics();
+            mediatorBuilder.Services.TryAddSingleton<MediatorTelemetry>();
+            mediatorBuilder.AddOpenRequestMiddleware(typeof(TelemetryRequestMiddleware<,>), ServiceLifetime.Singleton);
+            mediatorBuilder.AddOpenCommandMiddleware(typeof(TelemetryCommandMiddleware<>), ServiceLifetime.Singleton);
+            mediatorBuilder.AddOpenEventMiddleware(typeof(TelemetryEventMiddleware<>), ServiceLifetime.Singleton);
+            mediatorBuilder.AddOpenStreamMiddleware(typeof(TelemetryStreamRequestMiddleware<,>), ServiceLifetime.Singleton);
+            return mediatorBuilder;
+        }
+
+
+        /// <summary>
         /// Registers a global <see cref="IExceptionHandler"/> that participates in the exception-handling chain
         /// for every mediator execution.
         /// </summary>

@@ -28,16 +28,13 @@ public class LocalCommandExecutor : ICommandExecutor
         var logger = services.GetService<ILogger<TCommand>>();
         var handlerExec = new CommandHandlerDelegate(async () =>
         {
-            using (var handlerActivity = context.StartActivity("ExecutingHandler"))
-            {
-                logger?.LogDebug(
-                    "Executing request handler {RequestHandlerType}",
-                    commandHandler.GetType().FullName
-                );
-                await commandHandler
-                    .Handle(command, context, cancellationToken)
-                    .ConfigureAwait(false);
-            }
+            logger?.LogDebug(
+                "Executing request handler {RequestHandlerType}",
+                commandHandler.GetType().FullName
+            );
+            await commandHandler
+                .Handle(command, context, cancellationToken)
+                .ConfigureAwait(false);
         });
 
         var middlewares = context.BypassMiddlewareEnabled ? [] : services.GetServices<ICommandMiddleware<TCommand>>();
@@ -47,19 +44,16 @@ public class LocalCommandExecutor : ICommandExecutor
                 handlerExec, 
                 (next, middleware) => () =>
                 {
-                    using (var handlerActivity = context.StartActivity("ExecutingMiddleware"))
-                    {
-                        logger?.LogDebug(
-                            "Executing request middleware {MiddlewareType}",
-                            middleware.GetType().FullName
-                        );
+                    logger?.LogDebug(
+                        "Executing request middleware {MiddlewareType}",
+                        middleware.GetType().FullName
+                    );
 
-                        return middleware.Process(
-                            context,
-                            next,
-                            cancellationToken
-                        );
-                    }
+                    return middleware.Process(
+                        context,
+                        next,
+                        cancellationToken
+                    );
                 }
             )
             .Invoke()

@@ -96,7 +96,9 @@ public interface IMediatorContext
     IMediatorContext CreateChild(object? newMessage, bool reuseScope);
 
     /// <summary>
-    /// Starts a child <see cref="Activity"/> on the context's <see cref="Activity"/> for instrumentation.
+    /// Starts a child <see cref="Activity"/> of the context's <see cref="Activity"/> on <see cref="MediatorActivitySource.Value"/>
+    /// for instrumentation. Returns <c>null</c> when nothing listens to the source. The caller owns the returned
+    /// activity and must dispose it to end the span.
     /// </summary>
     /// <param name="activityName">Name applied to the child activity.</param>
     Activity? StartActivity(string activityName);

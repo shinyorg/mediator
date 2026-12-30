@@ -186,6 +186,36 @@ public partial class ButtonClickHandler : IEventHandler<ButtonClickedEvent>
 builder.AddShinyMediator(x => x.AddPerformanceLoggingMiddleware());
 ```
 
+## Telemetry (Metrics + Tracing)
+
+Core package, AOT/trim safe. Registers singleton open-generic middleware for requests, commands, events and streams
+(`TelemetryRequestMiddleware<,>`, `TelemetryCommandMiddleware<>`, `TelemetryEventMiddleware<>`, `TelemetryStreamRequestMiddleware<,>`)
+at `[MiddlewareOrder(MediatorTelemetry.MiddlewareOrder)]` (-1000, outermost).
+
+```csharp
+builder.AddShinyMediator(x => x.AddTelemetry());
+// OpenTelemetry
+.WithMetrics(m => m.AddMeter(MediatorTelemetry.MeterName))       // "shiny.mediator"
+.WithTracing(t => t.AddSource(MediatorActivitySource.Name));     // "shiny.mediator"
+```
+
+| Instrument | Type | Unit |
+|---|---|---|
+| `shiny.mediator.{request,command,event,stream}.duration` | Histogram<double> | `s` |
+| `shiny.mediator.{request,command,event,stream}.executions` | Counter<long> | `{execution}` |
+| `shiny.mediator.{request,command,event,stream}.failures` | Counter<long> | `{execution}` |
+| `shiny.mediator.stream.items` | Counter<long> | `{item}` |
+
+Tags: `shiny.mediator.contract`, `shiny.mediator.handler`, `error.type` (failures only). Span tags add `shiny.mediator.operation`
+and `shiny.mediator.context_id`. Span name: `{operation} {ContractTypeName}`. The root span started by `IMediator` is enriched (never
+duplicated); child contexts (nested calls, each event handler) get their own child span. Exceptions: `AddException` + `ActivityStatusCode.Error`.
+
+Opt out:
+```json
+{ "Mediator": { "Telemetry": { "MyApp.Contracts.HealthCheckRequest": { "Enabled": false } } } }
+```
+or `[NoTelemetry]` on the handler method (`partial` class). Configuration takes precedence over the attribute.
+
 ## Middleware Ordering
 
 Control middleware execution order with `[MiddlewareOrder]` on middleware classes. Lower values run first (outermost in pipeline). Default order is 0.

@@ -225,8 +225,11 @@ public interface IMediatorContext
     bool BypassMiddlewareEnabled { get; set; }
     bool BypassExceptionHandlingEnabled { get; set; }
 
+    Activity? Activity { get; }                    // the execution's span on MediatorActivitySource.Value (null when unobserved)
+
     void AddHeader(string key, object value);
     T? TryGetValue<T>(string key);
+    Activity? StartActivity(string activityName);  // real child span of Activity - caller disposes it
 
     // Chained operations
     Task<(IMediatorContext Context, TResult Result)> Request<TResult>(IRequest<TResult> request, CancellationToken cancellationToken = default);
@@ -288,6 +291,7 @@ Error mapping: `AppFunctionException` passes through; `ValidateException` → `A
 - `[Sample(milliseconds)]` - Fixed-window sampling (last event in window executes)
 - `[Throttle(milliseconds)]` - True throttle (first event executes, cooldown discards rest)
 - `[Validate]` - Enable validation
+- `[NoTelemetry]` - Skip the telemetry middleware (no span enrichment, no metrics) for this handler
 
 **Example with partial class:**
 ```csharp

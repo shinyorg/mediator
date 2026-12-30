@@ -43,14 +43,11 @@ public abstract class RequestExecutor : IRequestExecutor
         
         var handlerExec = new RequestHandlerDelegate<TResult>(() =>
         {
-            using (var handlerActivity = context.StartActivity("Handler"))
-            {
-                logger?.LogDebug(
-                    "Executing request handler {RequestHandlerType}",
-                    requestHandler.GetType().FullName
-                );
-                return requestHandler.Handle((TRequest)context.Message, context, cancellationToken);
-            }
+            logger?.LogDebug(
+                "Executing request handler {RequestHandlerType}",
+                requestHandler.GetType().FullName
+            );
+            return requestHandler.Handle((TRequest)context.Message, context, cancellationToken);
         });
         
         var result = await MiddlewareOrderResolver.OrderMiddleware(middlewares)
@@ -59,15 +56,12 @@ public abstract class RequestExecutor : IRequestExecutor
                 handlerExec, 
                 (next, middleware) => () =>
                 {
-                    using (var midActivity = context.StartActivity("Middleware"))
-                    {
-                        logger?.LogDebug(
-                            "Executing request middleware {MiddlewareType}",
-                            middleware.GetType().FullName
-                        );
+                    logger?.LogDebug(
+                        "Executing request middleware {MiddlewareType}",
+                        middleware.GetType().FullName
+                    );
 
-                        return middleware.Process(context, next, cancellationToken);
-                    }
+                    return middleware.Process(context, next, cancellationToken);
                 }
             )
             .Invoke()

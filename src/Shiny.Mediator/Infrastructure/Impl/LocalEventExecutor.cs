@@ -99,14 +99,11 @@ public class LocalEventExecutor(
     {
         var handlerDelegate = new EventHandlerDelegate(() =>
         {
-            using (context.StartActivity("Handler"))
-            {
-                logger?.LogDebug(
-                    "Executing Event Handler {HandlerType}",
-                    eventHandler.GetType().FullName
-                );
-                return eventHandler.Handle(@event, context, cancellationToken);
-            }
+            logger?.LogDebug(
+                "Executing Event Handler {HandlerType}",
+                eventHandler.GetType().FullName
+            );
+            return eventHandler.Handle(@event, context, cancellationToken);
         });
            
         await MiddlewareOrderResolver.OrderMiddleware(middlewares)
@@ -115,15 +112,12 @@ public class LocalEventExecutor(
                 handlerDelegate, 
                 (next, middleware) => () =>
                 {
-                    using (context.StartActivity("Middleware"))
-                    {
-                        logger?.LogDebug(
-                            "Executing event middleware {MiddlewareType}",
-                            middleware.GetType().FullName
-                        );
+                    logger?.LogDebug(
+                        "Executing event middleware {MiddlewareType}",
+                        middleware.GetType().FullName
+                    );
 
-                        return middleware.Process(context, next, cancellationToken);
-                    }
+                    return middleware.Process(context, next, cancellationToken);
                 }
             )
             .Invoke()

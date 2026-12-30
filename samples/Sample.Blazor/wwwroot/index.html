@@ -4,30 +4,66 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
     <title>Shiny Mediator</title>
     <base href="/" />
-    <link rel="stylesheet" href="css/app.css" />    
-    <!-- Hosted in a shinylib.net docs page (?embed=1, see Layout/EmbedLayout.razor): mark it before the
-         first paint, so the page starts the way the embed shows it. -->
+    <link rel="icon" type="image/png" href="icon-192.png" />
+    <link rel="stylesheet" href="css/app.css" />
+    <!-- scoped component styles (Layout/*.razor.css) -->
+    <link rel="stylesheet" href="Sample.Blazor.styles.css" />
+    <!-- Before the first paint:
+         - hosted in a shinylib.net docs page (?embed=1, see Layout/EmbedLayout.razor): mark it, so the
+           page starts the way the embed shows it.
+         - ?theme=dark|light picks the starting scheme (embed.js applies the docs page's later switches);
+           standalone, the theme toggle's last choice is remembered. With neither, CSS follows
+           prefers-color-scheme. -->
     <script>
-        if (/[?&]embed(=(1|true))?(&|$)/i.test(location.search))
-            document.documentElement.classList.add('shiny-embed');
+        (function () {
+            var root = document.documentElement;
+            var embed = /[?&]embed(=(1|true))?(&|$)/i.test(location.search);
+            if (embed)
+                root.classList.add('shiny-embed');
+
+            var match = /[?&]theme=(dark|light)(&|$)/i.exec(location.search);
+            var theme = match ? match[1].toLowerCase() : null;
+            if (!theme && !embed) {
+                try { theme = localStorage.getItem('sample-theme'); } catch (e) { theme = null; }
+            }
+            if (theme === 'dark' || theme === 'light') {
+                root.dataset.theme = theme;
+                root.style.colorScheme = theme;
+            }
+
+            // the standalone theme toggle (Layout/MainLayout.razor)
+            window.sampleTheme = {
+                toggle: function () {
+                    var current = root.dataset.theme
+                        || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+                    var next = current === 'dark' ? 'light' : 'dark';
+                    root.dataset.theme = next;
+                    root.style.colorScheme = next;
+                    try { localStorage.setItem('sample-theme', next); } catch (e) { }
+                }
+            };
+        })();
     </script>
 </head>
 
 <body>
     <div id="app">
-        <svg class="loading-progress">
-            <circle r="40%" cx="50%" cy="50%" />
-            <circle r="40%" cx="50%" cy="50%" />
-        </svg>
-        <div class="loading-progress-text"></div>
+        <div class="boot">
+            <svg class="loading-progress" aria-hidden="true">
+                <circle r="40%" cx="50%" cy="50%" />
+                <circle r="40%" cx="50%" cy="50%" />
+            </svg>
+            <div class="loading-progress-text" role="status"></div>
+        </div>
     </div>
 
-    <div id="blazor-error-ui">
-        An unhandled error has occurred.
+    <div id="blazor-error-ui" role="alert">
+        <span>An unhandled error has occurred.</span>
         <a href="" class="reload">Reload</a>
-        <a class="dismiss">🗙</a>
+        <a class="dismiss" aria-label="Dismiss">✕</a>
     </div>
     <script src="_framework/blazor.webassembly.js"></script>
 </body>

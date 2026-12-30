@@ -3,96 +3,278 @@
 @using Sample.Blazor.Handlers
 @using Shiny.Mediator
 @using Shiny.Mediator.Blazor.Components
+@using Shiny.Mediator.Infrastructure
 @inject IMediator Mediator
-@implements IEventHandler<Sample.Blazor.Contracts.TheThing> 
+@inject IInternetService Internet
+@implements IEventHandler<Sample.Blazor.Contracts.TheThing>
 @implements IConnectivityEventHandler
 
-<PageTitle>Shiny Mediator Tests</PageTitle>
-<MediatorInternetConnectivity BroadcastEvent="true">
-    <b>You have no internet dude</b>
-</MediatorInternetConnectivity>
+<PageTitle>Shiny Mediator Playground</PageTitle>
 
-<input type="text" @bind-value="text" />
-<button @onclick="TestSend">Test Send</button>
-<button @onclick="() => TestExceptionHandling(false)">No Exception Handling</button>
-<button @onclick="() => TestExceptionHandling(true)">Test Exception Handling</button>
+@* first child, so the embed layout hides it - the docs page has the title *@
+<h1 class="page-title" tabindex="-1">Mediator playground</h1>
 
-@if (resultText != null)
-{
-    <br />
-    <text>Result from Mediator: @resultText</text>
-}
-@if (eventText != null)
-{
-    <br />
-    <text>Event from Mediator: @eventText</text>
-}
-@if (offlineText != null)
-{
-    <br />
-    <text>Value is from Offline: @offlineText</text>
-}
+<div class="page">
+    <p class="lede standalone-only">
+        Send a request, watch the event it publishes, go offline to get the stored answer, and see how
+        Mediator keeps a crashing handler from taking the app down - all running in your browser.
+    </p>
+
+    <MediatorInternetConnectivity BroadcastEvent="true">
+        <div class="banner banner-warn" role="status">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 2l20 20M8.5 16.4a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 5.2-2.8M19 12.9a10 10 0 0 0-2.3-1.6M12 20h.01" />
+            </svg>
+            <span>
+                <strong>You're offline.</strong>
+                <code>DoThing</code> is <code>[OfflineAvailable]</code>, so sending it now returns the last stored result.
+            </span>
+        </div>
+    </MediatorInternetConnectivity>
+
+    <div class="demo-grid">
+        <section class="card" aria-labelledby="request-title">
+            <header class="card-head">
+                <span class="card-icon card-icon-accent" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" />
+                    </svg>
+                </span>
+                <div class="card-heading">
+                    <h2 id="request-title">Request &amp; event</h2>
+                    <p>
+                        <code>Request(new DoThing(text))</code> returns a number; its handler also
+                        publishes <code>TheThing</code>, which this page handles.
+                    </p>
+                </div>
+                <span class="status-pill @(this.online ? "is-online" : "is-offline")" role="status" aria-live="polite">
+                    <span class="dot" aria-hidden="true"></span>@(this.online ? "Online" : "Offline")
+                </span>
+            </header>
+
+            <form class="field" @onsubmit="TestSend">
+                <label for="thing-text">Text to send</label>
+                <div class="input-row">
+                    <input id="thing-text"
+                           type="text"
+                           placeholder="Hello Mediator"
+                           autocomplete="off"
+                           @bind-value="text"
+                           @bind-value:event="oninput"
+                           disabled="@this.busy" />
+                    <button type="submit" class="btn btn-primary" disabled="@this.busy" aria-busy="@(this.busy ? "true" : "false")">
+                        @if (this.busy)
+                        {
+                            <span class="spinner" aria-hidden="true"></span>
+                            <span>Sending…</span>
+                        }
+                        else
+                        {
+                            <span>Send request</span>
+                        }
+                    </button>
+                </div>
+                <p class="hint">Leave it empty to send “No Text Sent”.</p>
+            </form>
+
+            <dl class="outputs" aria-live="polite">
+                <div class="output @(this.resultText is null ? "is-empty" : "is-filled")">
+                    <dt>Result <span class="type">int</span></dt>
+                    <dd class="mono output-value-lg">@(this.resultText ?? "—")</dd>
+                </div>
+                <div class="output @(this.eventText is null ? "is-empty" : "is-filled")">
+                    <dt>Event <span class="type">TheThing</span></dt>
+                    <dd class="mono">@(this.eventText ?? "Nothing published yet")</dd>
+                </div>
+                @if (this.offlineText is not null)
+                {
+                    <div class="output output-wide is-filled is-offline-result">
+                        <dt>Served from the offline store</dt>
+                        <dd class="mono">@this.offlineText</dd>
+                    </div>
+                }
+            </dl>
+
+            @if (this.requestError is not null)
+            {
+                <div class="callout callout-danger" role="alert">
+                    <strong>The request failed.</strong>
+                    <span class="mono">@this.requestError</span>
+                </div>
+            }
+        </section>
+
+        <section class="card" aria-labelledby="errors-title">
+            <header class="card-head">
+                <span class="card-icon card-icon-danger" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01" />
+                    </svg>
+                </span>
+                <div class="card-heading">
+                    <h2 id="errors-title">Exception handling</h2>
+                    <p>
+                        Both commands throw. Only <code>SafeErrorCommand</code> has a
+                        <code>UserErrorNotification</code> configured in <code>Program.cs</code>.
+                    </p>
+                </div>
+            </header>
+
+            <div class="choice-list">
+                <div class="choice">
+                    <div class="choice-text">
+                        <h3>Handled</h3>
+                        <p>Mediator catches the exception and shows an alert. The app keeps running.</p>
+                    </div>
+                    <button type="button" class="btn btn-secondary" @onclick="() => TestExceptionHandling(true)">
+                        Send <code>SafeErrorCommand</code>
+                    </button>
+                </div>
+                <div class="choice">
+                    <div class="choice-text">
+                        <h3>Unhandled</h3>
+                        <p>The exception reaches Blazor and the app stops - reload the page to recover.</p>
+                    </div>
+                    <button type="button" class="btn btn-danger" @onclick="() => TestExceptionHandling(false)">
+                        Send <code>ErrorCommand</code>
+                    </button>
+                </div>
+            </div>
+
+            @if (this.errorText is not null)
+            {
+                <div class="callout callout-success" role="status">
+                    <strong>Caught by Mediator.</strong>
+                    <span>@this.errorText</span>
+                </div>
+            }
+        </section>
+    </div>
+
+    <section class="card log-card" aria-labelledby="log-title">
+        <header class="log-head">
+            <h2 id="log-title">Activity</h2>
+            <button type="button" class="btn btn-ghost btn-sm" @onclick="ClearLog" disabled="@(this.log.Count == 0)">Clear</button>
+        </header>
+        @if (this.log.Count == 0)
+        {
+            <p class="log-empty">Nothing yet - send a request or a command and every step shows up here.</p>
+        }
+        else
+        {
+            <ol class="log" aria-live="polite">
+                @foreach (var entry in this.log)
+                {
+                    <li @key="entry.Id" class="log-entry">
+                        <time class="log-time">@entry.Time.ToString("HH:mm:ss")</time>
+                        <span class="log-kind kind-@entry.Kind.ToLowerInvariant()">@entry.Kind</span>
+                        <span class="log-text">@entry.Text</span>
+                    </li>
+                }
+            </ol>
+        }
+    </section>
+</div>
 
 @code {
+    // newest first; the page sizes to its content in the docs frame, so the log stays short
+    const int MaxLogEntries = 8;
+
+    record LogEntry(int Id, DateTime Time, string Kind, string Text);
+
+    readonly List<LogEntry> log = new();
+    int nextLogId;
+    bool online;
+    bool busy;
     string? text;
     string? resultText;
     string? eventText;
     string? offlineText;
+    string? errorText;
+    string? requestError;
 
-    void Clear()
+    protected override void OnInitialized()
     {
-        eventText = null;
-        resultText = null;
-        offlineText = null;
+        this.online = this.Internet.IsAvailable;
     }
-    
+
+    void Log(string kind, string message)
+    {
+        this.log.Insert(0, new LogEntry(this.nextLogId++, DateTime.Now, kind, message));
+        if (this.log.Count > MaxLogEntries)
+            this.log.RemoveRange(MaxLogEntries, this.log.Count - MaxLogEntries);
+    }
+
+    void ClearLog() => this.log.Clear();
+
     async Task TestExceptionHandling(bool handle)
     {
-        Clear();
+        this.errorText = null;
         if (handle)
         {
-            var context = await Mediator.Send(new SafeErrorCommand());
-            resultText = $"Your handler crashed with '{context.Exception}', but Mediator UserErrorNotification caught it - you should also see an alert";
+            this.Log("Command", "Send(SafeErrorCommand)");
+            var context = await this.Mediator.Send(new SafeErrorCommand());
+            this.errorText = $"The handler threw “{context.Exception?.Message}”, and UserErrorNotification turned it into the alert you saw.";
+            this.Log("Error", $"Handled: {context.Exception?.Message}");
         }
         else
         {
-            await Mediator.Send(new ErrorCommand());
-            resultText = "You will never reach this line";
+            this.Log("Command", "Send(ErrorCommand) - unhandled, the app will stop");
+            await this.Mediator.Send(new ErrorCommand());
+            this.errorText = "You will never reach this line";
         }
     }
 
     async Task TestSend()
     {
-        Clear();
+        this.resultText = null;
+        this.eventText = null;
+        this.offlineText = null;
+        this.requestError = null;
+        this.busy = true;
+
+        var value = String.IsNullOrWhiteSpace(this.text) ? "No Text Sent" : this.text;
+        this.Log("Request", $"Request(DoThing(\"{value}\"))");
 
         try
         {
-            var result = await Mediator.Request(new DoThing(text ?? "No Text Sent"));
-            resultText = $"Content: {result.Result} - Exception - {result.Context.Exception}";
-            
-            resultText = result.Result.ToString();
+            var result = await this.Mediator.Request(new DoThing(value));
+            this.resultText = result.Result.ToString("N0");
+            this.Log("Result", $"Handler returned {this.resultText}");
+
             var off = result.Context.Offline();
             if (off != null)
-                offlineText = $"Data From: {off.Timestamp.ToLocalTime():h:mm:ss tt} - Key: {off.RequestKey}";
+            {
+                this.offlineText = $"Stored {off.Timestamp.ToLocalTime():h:mm:ss tt} · key {off.RequestKey}";
+                this.Log("Offline", $"Served from the offline store ({off.RequestKey})");
+            }
         }
         catch (Exception ex)
         {
             Console.WriteLine(ex);
+            this.requestError = ex.Message;
+            this.Log("Error", ex.Message);
         }
-        text = null;
+        finally
+        {
+            this.busy = false;
+        }
+        this.text = null;
     }
 
     public Task Handle(TheThing @event, IMediatorContext context, CancellationToken cancellationToken)
     {
         Console.WriteLine("Received TheThing");
-        eventText = @event.Text;
-        return Task.CompletedTask;
+        this.eventText = @event.Text;
+        this.Log("Event", $"Handled TheThing: {@event.Text}");
+        return this.InvokeAsync(this.StateHasChanged);
     }
 
-    
     public Task Handle(ConnectivityChanged @event, IMediatorContext context, CancellationToken cancellationToken)
     {
         Console.WriteLine("Internet Status Changed: " + @event.Connected);
-        return Task.CompletedTask;
+        this.online = @event.Connected;
+        this.Log("Event", @event.Connected ? "ConnectivityChanged: back online" : "ConnectivityChanged: offline");
+        return this.InvokeAsync(this.StateHasChanged);
     }
 }

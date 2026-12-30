@@ -94,6 +94,16 @@ triggers:
   - MainThread
   - IMainThreadDispatcher
   - event collector
+  - telemetry
+  - OpenTelemetry
+  - metrics
+  - tracing
+  - AddTelemetry
+  - MediatorTelemetry
+  - MediatorActivitySource
+  - IMeterFactory
+  - ActivitySource
+  - NoTelemetry
 ---
 
 # Shiny Mediator Skill
@@ -362,6 +372,7 @@ Apply to handler methods as needed:
 - `[Sample(milliseconds)]` - Fixed-window sampling (last event in window executes)
 - `[Throttle(milliseconds)]` - True throttle (first event executes, cooldown discards rest)
 - `[Validate]` - Data annotation validation
+- `[NoTelemetry]` - Exclude the handler from the telemetry middleware (`AddTelemetry()`)
 
 **When using ANY of these attributes, the handler class MUST be `partial`:**
 ```csharp
@@ -384,6 +395,27 @@ public class EarlyMiddleware<TRequest, TResult> : IRequestMiddleware<TRequest, T
     where TRequest : IRequest<TResult>
 { ... }
 ```
+
+### 4a. Telemetry (metrics + tracing)
+
+For observability, call `AddTelemetry()` - it is in the core package, AOT/trim safe, and needs no extra dependency.
+**Do not write custom Stopwatch/ActivitySource middleware for this** and do not start a second `ActivitySource` for mediator calls.
+```csharp
+services.AddShinyMediator(x => x.AddTelemetry());
+
+// OpenTelemetry: the meter and the activity source are both named "shiny.mediator"
+services.AddOpenTelemetry()
+    .WithMetrics(m => m.AddMeter(MediatorTelemetry.MeterName))
+    .WithTracing(t => t.AddSource(MediatorActivitySource.Name));
+```
+- Metrics (meter from `IMeterFactory`; `AddTelemetry()` calls `AddMetrics()`): `shiny.mediator.{request|command|event|stream}.duration`
+  (histogram, seconds), `.executions` and `.failures` (counters), plus `shiny.mediator.stream.items`. Tags: `shiny.mediator.contract`,
+  `shiny.mediator.handler`, `error.type` (on failure). Events are measured per handler.
+- Spans: `{operation} {Contract}` (e.g. `request GetUserRequest`). The root span `IMediator` starts is named/tagged, not duplicated;
+  nested `context.Request/Send/Publish` calls and each event handler get child spans. Failures add the exception event and `Error` status.
+- Opt out per contract/handler/namespace with `Mediator:Telemetry:{key}:Enabled = false` in configuration, or `[NoTelemetry]` on the
+  handler method (class must be `partial`). Configuration wins over the attribute.
+- `context.StartActivity("name")` starts a real child span of the execution - dispose it to end it.
 
 ### 5. File Organization
 
